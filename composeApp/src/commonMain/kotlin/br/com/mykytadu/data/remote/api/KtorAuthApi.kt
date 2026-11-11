@@ -1,5 +1,6 @@
 package br.com.mykytadu.data.remote.api
 
+import br.com.mykytadu.core.network.ApiEndpointProvider
 import br.com.mykytadu.core.network.NetworkResult
 import br.com.mykytadu.core.network.safeNetworkCall
 import br.com.mykytadu.data.remote.dto.auth.LoginRequestDto
@@ -20,8 +21,17 @@ import io.ktor.http.HttpHeaders
 
 class KtorAuthApi(
     private val httpClient: HttpClient,
-    private val baseUrl: String = DEFAULT_BASE_URL,
+    private val endpointProvider: ApiEndpointProvider? = null,
+    private val explicitBaseUrl: String? = null,
 ) : AuthApi {
+
+    constructor(
+        httpClient: HttpClient,
+        baseUrl: String,
+    ) : this(httpClient = httpClient, endpointProvider = null, explicitBaseUrl = baseUrl)
+
+    private val baseUrl: String
+        get() = explicitBaseUrl ?: endpointProvider?.getBaseUrl() ?: DEFAULT_BASE_URL
 
     override suspend fun login(request: LoginRequestDto): NetworkResult<LoginResponseDto> =
         safeNetworkCall {

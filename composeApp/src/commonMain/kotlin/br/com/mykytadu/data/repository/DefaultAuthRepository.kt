@@ -93,6 +93,7 @@ class DefaultAuthRepository(
                 email = normalizedEmail,
                 password = password,
                 name = normalizedName,
+                displayName = normalizedName,
             )
         )
 

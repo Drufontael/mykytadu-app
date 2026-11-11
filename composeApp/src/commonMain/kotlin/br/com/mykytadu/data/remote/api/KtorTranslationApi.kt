@@ -13,6 +13,7 @@ import io.ktor.client.request.parameter
 class KtorTranslationApi(
     private val httpClient: HttpClient,
     private val baseUrl: String = DEFAULT_BASE_URL,
+    private val maxChunkSize: Int = DEFAULT_MAX_CHUNK_SIZE,
 ) : TranslationApi {
 
     override suspend fun translate(
@@ -28,10 +29,31 @@ class KtorTranslationApi(
             return NetworkResult.Success(trimmed)
         }
 
+        val chunks = TranslationTextChunker.splitIntoChunks(trimmed, maxChunkSize)
+        val sb = StringBuilder()
+
+        for (chunk in chunks) {
+            when (val chunkResult = translateSingleChunk(chunk.text, sourceLanguage, targetLanguage)) {
+                is NetworkResult.Success -> {
+                    sb.append(chunkResult.value)
+                    sb.append(chunk.trailingSeparator)
+                }
+                is NetworkResult.Failure -> return chunkResult
+            }
+        }
+
+        return NetworkResult.Success(sb.toString().trim())
+    }
+
+    private suspend fun translateSingleChunk(
+        chunkText: String,
+        sourceLanguage: LanguageCode,
+        targetLanguage: LanguageCode,
+    ): NetworkResult<String> {
         val langPair = "${sourceLanguage.code}|${targetLanguage.code}"
         val networkCall = safeNetworkCall {
             httpClient.get(baseUrl) {
-                parameter("q", trimmed)
+                parameter("q", chunkText)
                 parameter("langpair", langPair)
             }.body<MyMemoryTranslationResponseDto>()
         }
@@ -60,5 +82,6 @@ class KtorTranslationApi(
 
     companion object {
         const val DEFAULT_BASE_URL = "https://api.mymemory.translated.net/get"
+        const val DEFAULT_MAX_CHUNK_SIZE = TranslationTextChunker.DEFAULT_MAX_CHUNK_SIZE
     }
 }

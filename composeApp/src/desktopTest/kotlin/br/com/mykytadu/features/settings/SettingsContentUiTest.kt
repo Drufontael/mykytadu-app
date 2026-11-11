@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import br.com.mykytadu.core.network.ServerEnvironment
 import br.com.mykytadu.core.theme.AppTheme
 import br.com.mykytadu.domain.model.AppLanguagePreference
 import br.com.mykytadu.domain.model.ThemePreference
@@ -259,5 +260,33 @@ class SettingsContentUiTest {
 
         compose.onNodeWithTag("settings_clear_cache_button").performScrollTo().performClick()
         assertTrue(clearCacheClicked)
+    }
+
+    @Test
+    fun `SettingsContent dispara callback ao selecionar ambiente do servidor`() {
+        var selectedEnv: ServerEnvironment? = null
+
+        compose.setContent {
+            AppTheme {
+                SettingsContent(
+                    uiState = SettingsUiState(
+                        serverEnvironment = ServerEnvironment.LOCAL,
+                        currentBaseUrl = "http://localhost:8081",
+                    ),
+                    onThemeSelected = {},
+                    onTitleLanguageSelected = {},
+                    onAdultContentChanged = {},
+                    onAppLanguageSelected = {},
+                    onServerEnvironmentSelected = { selectedEnv = it },
+                    onNavigateBack = {},
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings_env_mock").performScrollTo().performClick()
+        assertEquals(ServerEnvironment.MOCK, selectedEnv)
+
+        compose.onNodeWithTag("settings_env_production").performScrollTo().performClick()
+        assertEquals(ServerEnvironment.PRODUCTION, selectedEnv)
     }
 }

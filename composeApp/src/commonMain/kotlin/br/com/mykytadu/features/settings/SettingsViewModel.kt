@@ -2,6 +2,8 @@ package br.com.mykytadu.features.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.mykytadu.core.network.ApiEndpointProvider
+import br.com.mykytadu.core.network.ServerEnvironment
 import br.com.mykytadu.domain.model.AppLanguagePreference
 import br.com.mykytadu.domain.model.ThemePreference
 import br.com.mykytadu.domain.model.TitleLanguagePreference
@@ -17,9 +19,15 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(
     private val preferencesRepository: PreferencesRepository,
     private val cacheManager: CatalogCacheManager? = null,
+    private val endpointProvider: ApiEndpointProvider? = null,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(SettingsUiState())
+    private val _uiState = MutableStateFlow(
+        SettingsUiState(
+            serverEnvironment = endpointProvider?.currentEnvironment?.value ?: ServerEnvironment.LOCAL,
+            currentBaseUrl = endpointProvider?.getBaseUrl() ?: "",
+        ),
+    )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     init {
@@ -32,6 +40,19 @@ class SettingsViewModel(
                         adultContent = prefs.adultContent,
                         appLanguage = prefs.appLanguage,
                     )
+                }
+            }
+        }
+
+        endpointProvider?.let { provider ->
+            viewModelScope.launch {
+                provider.currentEnvironment.collect { env ->
+                    _uiState.update { current ->
+                        current.copy(
+                            serverEnvironment = env,
+                            currentBaseUrl = provider.getBaseUrl(),
+                        )
+                    }
                 }
             }
         }
@@ -58,6 +79,16 @@ class SettingsViewModel(
     fun setAppLanguage(language: AppLanguagePreference) {
         viewModelScope.launch {
             preferencesRepository.updateAppLanguage(language)
+        }
+    }
+
+    fun setServerEnvironment(environment: ServerEnvironment) {
+        endpointProvider?.setEnvironment(environment)
+        _uiState.update {
+            it.copy(
+                serverEnvironment = environment,
+                currentBaseUrl = endpointProvider?.getBaseUrl() ?: "",
+            )
         }
     }
 

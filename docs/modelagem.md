@@ -1240,6 +1240,15 @@ classDiagram
     Authenticated *-- User
 ```
 
+### Contratos de DTOs e Alinhamento com o Backend (`mykytadu-api`)
+
+Os DTOs em `AuthDtos.kt` refletem os contratos vigentes da API:
+- **`LoginRequestDto`**: inclui `clientId: String = "mykytadu-desktop"` e `platform: String = "NATIVE"`.
+- **`LoginResponseDto`**: inclui `csrfToken: String?` para suporte a sessões web protegidas, além de `accessToken`, `tokenType`, `expiresIn`, `refreshToken` e `user: UserDto?`.
+- **`RegisterRequestDto`**: suporta `displayName: String?` e `name: String = ""`.
+- **`RegisterResponseDto`**: inclui `user: UserDto?` e `nextAction: String?`.
+- **`UserDto`**: mapeia campos do backend (`id`, `email`, `name`, `displayName`, `status`, `roles`, `emailVerifiedAt`, `createdAt`, `updatedAt`, `createdAtEpochMillis`) e expõe a propriedade computada `effectiveName` (`displayName ?: name ?: email.substringBefore('@')`), utilizada no mapeamento para a entidade de domínio `User`.
+
 ## 11.2 Arquitetura e Armazenamento Seguro
 
 - **`accessToken`**: Vida curta (10 min), mantido estritamente em memória volátil (`DefaultAuthRepository`).
@@ -1264,6 +1273,41 @@ sequenceDiagram
     Repo-->>UI: AuthState.Authenticated(user)
     UI->>UI: Redireciona para Home
 ```
+
+## 11.3 Gerenciamento de Ambientes de API e Endpoints Dinâmicos
+
+Para viabilizar testes locais com o backend em desenvolvimento (`mykytadu-api`), mocks de contrato via Prism (OpenAPI) e conexão em produção, a aplicação provê resolução dinâmica de URLs base através de `ApiEndpointProvider`.
+
+### Diagrama de Seleção de Ambiente
+
+```mermaid
+flowchart TD
+    UI["SettingsScreen (Seção Servidor e Ambiente)"] -->|onServerEnvironmentSelected| VM[SettingsViewModel]
+    VM -->|setEnvironment| EP[ApiEndpointProvider / DefaultApiEndpointProvider]
+    EP -->|currentEnvironment StateFlow| VM
+    EP -->|getBaseUrl| AuthApi[KtorAuthApi]
+    EP -->|getBaseUrl| SyncApi[KtorSyncApi]
+
+    subgraph Plataforma [Resolução de BaseUrl por Plataforma]
+        EP -->|getPlatformDefaultApiBaseUrl| EnvConfig[PlatformApiEnvironment]
+        EnvConfig -->|Android Emulator| AndroidUrl["LOCAL: http://10.0.2.2:8081<br/>MOCK: http://10.0.2.2:8082<br/>PROD: https://api.mykytadu.com"]
+        EnvConfig -->|Desktop JVM| DesktopUrl["LOCAL: http://localhost:8081<br/>MOCK: http://127.0.0.1:8082<br/>PROD: https://api.mykytadu.com<br/>(Override via sysprop/env)"]
+        EnvConfig -->|Web / iOS| WebIosUrl["LOCAL: http://localhost:8081<br/>MOCK: http://127.0.0.1:8082<br/>PROD: https://api.mykytadu.com"]
+    end
+```
+
+### Detalhes de Plataforma e Segurança de Rede
+1. **Ambientes Suportados (`ServerEnvironment`):**
+   - `LOCAL`: Backend local em execução na máquina de desenvolvimento (porta `:8081`);
+   - `MOCK`: Servidor mock OpenAPI executando Prism (porta `:8082`);
+   - `PRODUCTION`: Endpoint remoto de produção (`https://api.mykytadu.com`).
+2. **Android Emulator (`10.0.2.2`):**
+   - O emulador Android mapeia o host local através do IP especial `10.0.2.2`.
+   - Adicionada configuração explícita de segurança de rede (`network_security_config.xml`) referenciada no `AndroidManifest.xml` com `cleartextTrafficPermitted="true"` especificamente para os domínios `10.0.2.2`, `localhost` e `127.0.0.1`, viabilizando o tráfego HTTP sem TLS durante desenvolvimento local sem comprometer a segurança em produção.
+3. **Desktop JVM Override:**
+   - Suporte a substituição dinâmica da URL base via propriedade de sistema Java (`-Dmykytadu.api.url=...`) ou variável de ambiente (`MYKYTADU_API_URL`).
+4. **Interface de Configuração (`SettingsScreen`):**
+   - Nova seção "Servidor e Ambiente" em `SettingsScreen` com chips de seleção direta entre os 3 ambientes e exibição em tempo real da URL base ativa.
 
 ---
 
@@ -1509,6 +1553,31 @@ flowchart TD
     TA -.->|Falha de Rede| TR
     TR -->|Sucesso ou Fallback Seguro| VM
     VM -->|AnimeDetailsUiState.Content| UI
+```
+
+### 14.1 Segmentação Inteligente de Sinopses (Text Chunking)
+
+A API pública MyMemory impõe um limite estrito de 500 caracteres por requisição (`q`). Para viabilizar a tradução íntegra de sinopses longas (frequentemente superiores a 1.000 caracteres) sem truncamento ou corrupção de formatação, a camada de comunicação incorpora o utilitário `TranslationTextChunker`:
+
+- **Divisão Hierárquica e Semântica:**
+  1. Segmenta primeiro por quebras duplas de parágrafo (`\n\n`), preservando a estrutura textual;
+  2. Caso o parágrafo exceda o limite seguro de 450 caracteres, divide por quebras de linha simples (`\n`);
+  3. Caso a linha ainda exceda o limite, divide nas pontuações de fim de sentença (`[.!?]`);
+  4. Caso uma sentença permaneça excessiva, divide em palavras individuais delimitadas por espaços (` `), ou em fatias se uma única palavra ultrapassar o limite.
+- **Reconstrução Fiel:** Cada `TextChunk` armazena seu separador posterior original (`trailingSeparator`). As respostas traduzidas são reunidas e concatenadas com seus respectivos separadores, garantindo a reprodução exata dos parágrafos e pontuações originais.
+- **Fail-Fast com Interrupção:** Caso qualquer chamada intermediária retorne falha de rede ou erro HTTP (ex: 403, 503), o laço de tradução é imediatamente interrompido, evitando requisições adicionais desnecessárias e acionando o fallback gracioso para a sinopse original.
+
+```mermaid
+flowchart LR
+    Original["Sinopse Original (> 1000 chars)"] --> Chunker["TranslationTextChunker.splitIntoChunks(max=450)"]
+    Chunker --> C1["Chunk 1 + sep"]
+    Chunker --> C2["Chunk 2 + sep"]
+    Chunker --> CN["Chunk N + sep"]
+    C1 --> API["KtorTranslationApi (HTTP GET)"]
+    C2 --> API
+    CN --> API
+    API --> Rebuild["Reconstrução e Concatenação"]
+    Rebuild --> Translated["Sinopse Traduzida Completa"]
 ```
 
 ### Provedor de Locale Dinâmico Multiplataforma

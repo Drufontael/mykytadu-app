@@ -1,5 +1,7 @@
 package br.com.mykytadu.di
 
+import br.com.mykytadu.core.network.ApiEndpointProvider
+import br.com.mykytadu.core.network.DefaultApiEndpointProvider
 import br.com.mykytadu.core.network.HttpClientSettings
 import br.com.mykytadu.core.network.isHttpLoggingEnabled
 import io.ktor.client.HttpClient
@@ -40,16 +42,20 @@ val NetworkModule = module {
         onClose { client -> client?.close() }
     }
 
+    single<ApiEndpointProvider> {
+        DefaultApiEndpointProvider()
+    }
+
     single<AnimeApi> {
         AniListAnimeApi(httpClient = get())
     }
 
     single<AuthApi> {
-        KtorAuthApi(httpClient = get())
+        KtorAuthApi(httpClient = get(), endpointProvider = get())
     }
 
     single<SyncApi> {
-        KtorSyncApi(httpClient = get())
+        KtorSyncApi(httpClient = get(), endpointProvider = get())
     }
 
     single<TranslationApi> {

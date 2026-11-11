@@ -45,6 +45,7 @@ arquitetural identificados por `M`.
 | S14 | Cache e Experiência Offline | Concluída | [S14](sprints/S14.md) |
 | S15 | Localização e Tradução | Concluída | [S15](sprints/S15.md) |
 | S16 | Preparação para Lançamento | Concluída | [S16](sprints/S16.md) |
+| M2 | Ambientes de API, DTOs e Tradução | Concluída | [M2](sprints/M2.md) |
 
 ## Diretrizes transversais
 
@@ -566,6 +567,25 @@ Preparar a primeira versão pública sem concentrar nesta sprint toda a qualidad
 - [x] Licenças e atribuições necessárias estão documentadas.
 - [x] Documentação representa o estado real do projeto.
 - [x] Builds de distribuição aplicáveis são gerados com sucesso.
+
+---
+
+# Manutenção M2 — Ambientes de API, DTOs e Tradução
+
+**Status:** Concluída
+
+## Objetivo
+
+Prover alternância dinâmica de ambientes de API (Local, Mock e Produção), alinhar DTOs de autenticação com o backend real (`mykytadu-api`) e implementar segmentação inteligente em blocos (*text chunking*) para superar o limite de 500 caracteres da API MyMemory na tradução de sinopses.
+
+## Decomposição operacional
+
+- [x] Resolução dinâmica de endpoint (`ApiEndpointProvider`) e mapeamentos por plataforma (Android, Desktop, Web, iOS).
+- [x] Configuração de segurança de rede Android (`network_security_config.xml`) permitindo tráfego claro local para desenvolvimento.
+- [x] Alinhamento dos contratos DTO de autenticação (`LoginRequestDto.clientId`, `LoginResponseDto.csrfToken`, `displayName`, `UserDto` completo).
+- [x] Utilitário `TranslationTextChunker` e integração em `KtorTranslationApi` com suporte a textos >1.000 caracteres.
+- [x] Seção "Servidor e Ambiente" integrada à tela de configurações (`SettingsScreen` e `SettingsViewModel`).
+- [x] Validação composta em todos os targets ativos.
 
 ---
 

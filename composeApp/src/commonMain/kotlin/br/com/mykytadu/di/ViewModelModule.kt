@@ -38,6 +38,7 @@ val ViewModelModule = module {
         SettingsViewModel(
             preferencesRepository = get(),
             cacheManager = getOrNull(),
+            endpointProvider = getOrNull(),
         )
     }
     viewModel {

@@ -97,3 +97,4 @@ implementação, validações aplicáveis, aceite humano e encerramento document
 | S14 — Cache e Experiência Offline | Concluída | [S14.md](S14.md) |
 | S15 — Localização e Tradução | Concluída | [S15.md](S15.md) |
 | S16 — Preparação para Lançamento | Concluída | [S16.md](S16.md) |
+| M2 — Ambientes de API, DTOs e Tradução | Concluída | [M2.md](M2.md) |

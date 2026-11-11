@@ -74,6 +74,7 @@ import br.com.mykytadu.composeapp.generated.resources.settings_title_language_en
 import br.com.mykytadu.composeapp.generated.resources.settings_title_language_label
 import br.com.mykytadu.composeapp.generated.resources.settings_title_language_native
 import br.com.mykytadu.composeapp.generated.resources.settings_title_language_romaji
+import br.com.mykytadu.core.network.ServerEnvironment
 import br.com.mykytadu.core.theme.AppDimensions
 import br.com.mykytadu.domain.model.AppLanguagePreference
 import br.com.mykytadu.domain.model.ThemePreference
@@ -102,6 +103,7 @@ fun SettingsScreen(
         onTitleLanguageSelected = viewModel::setTitleLanguage,
         onAdultContentChanged = viewModel::setAdultContent,
         onAppLanguageSelected = viewModel::setAppLanguage,
+        onServerEnvironmentSelected = viewModel::setServerEnvironment,
         onClearCache = viewModel::clearCatalogCache,
         onNavigateBack = onNavigateBack,
     )
@@ -114,6 +116,7 @@ fun SettingsContent(
     onTitleLanguageSelected: (TitleLanguagePreference) -> Unit,
     onAdultContentChanged: (Boolean) -> Unit,
     onAppLanguageSelected: (AppLanguagePreference) -> Unit,
+    onServerEnvironmentSelected: (ServerEnvironment) -> Unit = {},
     onClearCache: () -> Unit = {},
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -337,6 +340,43 @@ fun SettingsContent(
                             modifier = Modifier.testTag("settings_cache_cleared_message"),
                         )
                     }
+                }
+            }
+
+            AppDivider()
+
+            // Seção Servidor e Ambiente (Desenvolvimento / Teste)
+            SettingsSection(
+                title = "Servidor e Ambiente",
+                testTag = "settings_environment_section",
+            ) {
+                Text(
+                    text = "Selecione o endpoint da API para testes locais ou produção:",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(AppDimensions.spacing.xs))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(AppDimensions.spacing.xs),
+                ) {
+                    ServerEnvironment.entries.forEach { env ->
+                        SettingsChoiceChip(
+                            label = env.displayName,
+                            isSelected = uiState.serverEnvironment == env,
+                            onClick = { onServerEnvironmentSelected(env) },
+                            modifier = Modifier.fillMaxWidth().testTag("settings_env_${env.name.lowercase()}"),
+                        )
+                    }
+                }
+                if (uiState.currentBaseUrl.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(AppDimensions.spacing.xs))
+                    Text(
+                        text = "URL Base ativa: ${uiState.currentBaseUrl}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.testTag("settings_env_current_url"),
+                    )
                 }
             }
 

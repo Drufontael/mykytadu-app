@@ -4,7 +4,7 @@
 
 MykytaDu é um aplicativo multiplataforma moderno para organizar e acompanhar animes. O produto foi construído de forma incremental com arquitetura desacoplada, design system consistente, persistência *local-first*, sincronização opcional em nuvem, resiliência offline, internacionalização e conformidade para distribuição.
 
-Todas as **16 sprints** do roadmap funcional (S1 a S16), além das manutenções arquiteturais W1 e M1, estão **concluídas**, com a versão **1.0.0** empacotada e validada nos targets ativos. A compilação de metadata do target iOS está comprovada e funcional, dependendo apenas de ambiente físico macOS e Xcode para o build nativo final.
+Todas as **16 sprints** do roadmap funcional (S1 a S16), além das manutenções arquiteturais W1, M1 e M2, estão **concluídas**, com a versão **1.0.0** empacotada e validada nos targets ativos. A compilação de metadata do target iOS está comprovada e funcional, dependendo apenas de ambiente físico macOS e Xcode para o build nativo final.
 
 ## Plataformas
 
@@ -35,6 +35,7 @@ Todas as **16 sprints** do roadmap funcional (S1 a S16), além das manutenções
 | Sprint 14 — Cache e Experiência Offline | Concluída |
 | Sprint 15 — Localização e Tradução | Concluída |
 | Sprint 16 — Preparação para Lançamento | Concluída (Versão 1.0.0) |
+| Manutenção M2 — Ambientes de API, DTOs e Tradução | Concluída |
 
 ## Capacidades disponíveis
 

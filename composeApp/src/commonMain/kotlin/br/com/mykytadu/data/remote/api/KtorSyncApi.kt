@@ -1,5 +1,6 @@
 package br.com.mykytadu.data.remote.api
 
+import br.com.mykytadu.core.network.ApiEndpointProvider
 import br.com.mykytadu.core.network.NetworkResult
 import br.com.mykytadu.core.network.safeNetworkCall
 import br.com.mykytadu.data.remote.dto.sync.SyncBatchRequestDto
@@ -13,8 +14,17 @@ import io.ktor.http.HttpHeaders
 
 class KtorSyncApi(
     private val httpClient: HttpClient,
-    private val baseUrl: String = KtorAuthApi.DEFAULT_BASE_URL,
+    private val endpointProvider: ApiEndpointProvider? = null,
+    private val explicitBaseUrl: String? = null,
 ) : SyncApi {
+
+    constructor(
+        httpClient: HttpClient,
+        baseUrl: String,
+    ) : this(httpClient = httpClient, endpointProvider = null, explicitBaseUrl = baseUrl)
+
+    private val baseUrl: String
+        get() = explicitBaseUrl ?: endpointProvider?.getBaseUrl() ?: KtorAuthApi.DEFAULT_BASE_URL
 
     override suspend fun syncLibrary(
         accessToken: String,

@@ -139,4 +139,21 @@ class NetworkModuleTest {
             koinApplication.close()
         }
     }
+
+    @Test
+    fun `deve resolver ApiEndpointProvider no Koin e retornar mesma instancia`() {
+        val koinApplication = koinApplication {
+            modules(NetworkModule)
+        }
+
+        try {
+            val provider1 = koinApplication.koin.get<br.com.mykytadu.core.network.ApiEndpointProvider>()
+            val provider2 = koinApplication.koin.get<br.com.mykytadu.core.network.ApiEndpointProvider>()
+
+            assertNotNull(provider1)
+            assertSame(provider1, provider2)
+        } finally {
+            koinApplication.close()
+        }
+    }
 }

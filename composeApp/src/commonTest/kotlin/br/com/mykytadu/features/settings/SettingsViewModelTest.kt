@@ -12,6 +12,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import br.com.mykytadu.core.network.DefaultApiEndpointProvider
+import br.com.mykytadu.core.network.ServerEnvironment
 import br.com.mykytadu.data.local.datasource.InMemoryCatalogCacheLocalDataSource
 import br.com.mykytadu.data.repository.DefaultCatalogCacheManager
 import kotlin.test.AfterTest
@@ -122,5 +124,28 @@ class SettingsViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.cacheClearedMessage)
+    }
+
+    @Test
+    fun `setServerEnvironment atualiza endpointProvider e reflete no uiState`() = runTest {
+        val repository = DefaultPreferencesRepository(InMemoryPreferencesLocalDataSource())
+        val endpointProvider = DefaultApiEndpointProvider()
+        val viewModel = SettingsViewModel(repository, endpointProvider = endpointProvider)
+
+        advanceUntilIdle()
+        assertEquals(ServerEnvironment.LOCAL, viewModel.uiState.value.serverEnvironment)
+        assertEquals(endpointProvider.getBaseUrl(), viewModel.uiState.value.currentBaseUrl)
+
+        viewModel.setServerEnvironment(ServerEnvironment.MOCK)
+        advanceUntilIdle()
+
+        assertEquals(ServerEnvironment.MOCK, viewModel.uiState.value.serverEnvironment)
+        assertEquals(endpointProvider.getBaseUrl(), viewModel.uiState.value.currentBaseUrl)
+
+        viewModel.setServerEnvironment(ServerEnvironment.PRODUCTION)
+        advanceUntilIdle()
+
+        assertEquals(ServerEnvironment.PRODUCTION, viewModel.uiState.value.serverEnvironment)
+        assertEquals(endpointProvider.getBaseUrl(), viewModel.uiState.value.currentBaseUrl)
     }
 }
