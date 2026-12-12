@@ -53,16 +53,17 @@ Todas as **16 sprints** do roadmap funcional (S1 a S16), além das manutenções
 
 ## Stack
 
-- Kotlin 2.3.20
-- Compose Multiplatform 1.10.3
+- Kotlin 2.5.0
+- Compose Multiplatform 1.13.0
 - Material 3
 - Gradle 8.14
 - JDK 21
 - Koin 4.2.2
 - Ktor Client 3.5.2
 - Kotlinx Serialization 1.11.0
-- Navigation 3
-- Lifecycle 2.10.0, com ViewModel e coleta de estado por lifecycle
+- Navigation 3 1.1.1
+- Lifecycle 2.11.0, com ViewModel e coleta de estado por lifecycle
+- Coil 3.7.0, com carregamento de rede Ktor 3
 
 As versões efetivamente utilizadas são centralizadas em [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
