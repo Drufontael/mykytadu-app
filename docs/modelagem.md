@@ -1067,8 +1067,8 @@ descartar os itens já exibidos. A grade responsiva dispara a próxima página
 próximo ao fim da rolagem e exibe loading, falha e retry em um rodapé de
 largura completa. Esse fluxo possui cobertura automatizada de UI no Desktop e
 validação visual da grade e das capas no Web WasmJS.
-Coil 3.4.0 com Ktor 3
-compilou para Android, Desktop, metadata iOS, JS e WasmJS. No Web WasmJS, a
+Coil 3 (consolidado inicialmente em 3.4.0 e atualizado para 3.7.0 em `gradle/libs.versions.toml`) com Ktor 3
+compilou na versão 3.4.0 para Android, Desktop, metadata iOS, JS e WasmJS, e na versão 3.7.0 para metadata comum/iOS, Desktop, JS e WasmJS (Android e testes em navegador aguardam ambiente com SDK/browser). No Web WasmJS, a
 validação visual confirmou capas remotas e a grade com duas ou quatro colunas
 conforme a largura disponível do conteúdo; a execução nativa iOS permanece
 pendente de macOS/Xcode. A UI usa o singleton padrão do Coil, cujas políticas
